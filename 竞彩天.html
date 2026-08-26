@@ -1,0 +1,1094 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>竟彩天</title>
+    <style>
+        :root {
+            --bg: #f5f5f7; --surface: #ffffff; --surface-light: #f0f0f5;
+            --gold: #e8a020; --red: #e85d75; --green: #34c759;
+            --text: #1c1c1e; --text-secondary: #6e6e73; --border: #d1d1d6;
+            --safe-bottom: env(safe-area-inset-bottom, 16px);
+        }
+        * { margin:0; padding:0; box-sizing:border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            background: var(--bg); color: var(--text);
+            height: 100vh; height: 100dvh; display: flex; flex-direction: column; overflow: hidden;
+            user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
+        }
+        .header {
+            background: var(--surface); padding: 12px 14px 8px; display: flex; flex-direction: column; align-items: center;
+            border-bottom: 1px solid var(--border); flex-shrink: 0; box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+        }
+        .mode-title { font-size: 22px; font-weight: 900; color: var(--gold); letter-spacing: 3px; margin-bottom: 6px; }
+        .balance-row { font-size: 14px; display: flex; align-items: center; gap: 5px; }
+        .balance-row .label { color: var(--text-secondary); }
+        .balance-row .value { color: var(--gold); font-weight: 700; }
+
+        .result-display {
+            background: var(--surface); padding: 10px 16px 6px; display: flex; flex-direction: column; align-items: center;
+            border-bottom: 1px solid var(--border); flex-shrink: 0; gap: 6px;
+        }
+        .result-text { display: flex; align-items: center; gap: 5px; font-size: 17px; font-weight: 700; flex-wrap: wrap; justify-content: center; }
+        .circle-num { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--text); font-weight: 900; font-size: 14px; color: var(--text); }
+        .circle-num.gray { border-color: #aaa; color: #aaa; }
+        .result-tag { font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 6px; color: #fff; white-space: nowrap; }
+        .tag-small-odd { background: #5b9bd5; } .tag-small-even { background: #4a8ab5; } .tag-big-odd { background: #e85d75; } .tag-big-even { background: #e8784a; }
+        .timer-center { font-size: 12px; color: var(--text-secondary); display: flex; align-items: center; gap: 4px; font-weight: 500; }
+        .timer-center .tv { font-weight: 700; color: var(--text); font-size: 13px; }
+        .timer-center .tv.locked { color: var(--red); }
+
+        .chat-area { flex: 1; overflow-y: auto; padding: 6px 10px; display: flex; flex-direction: column; gap: 5px; }
+        .chat-msg { display: flex; gap: 5px; animation: slide 0.25s; max-width: 85%; }
+        @keyframes slide { from{transform:translateY(8px);opacity:0;} to{transform:translateY(0);opacity:1;} }
+        .system { align-self: center; flex-direction: column; max-width: 95%; }
+        .bot { align-self: flex-start; } .self { align-self: flex-end; flex-direction: row-reverse; }
+        .avatar { width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; color: #fff; flex-shrink: 0; }
+        .self .avatar { display: flex; }
+        .msg-content { flex: 1; min-width: 0; }
+        .msg-sender { font-size: 10px; color: var(--text-secondary); margin-bottom: 1px; font-weight: 600; }
+        .self .msg-sender { text-align: right; }
+        .msg-bubble { padding: 6px 10px; border-radius: 12px; font-size: 11px; line-height: 1.4; background: #fff; border: 1px solid var(--border); word-break: break-all; }
+        .bot .msg-bubble { border-bottom-left-radius: 3px; }
+        .self .msg-bubble { background: #e3f2fd; border: 1px solid #bbdefb; border-bottom-right-radius: 3px; }
+        .system .msg-bubble { font-weight: 600; font-size: 13px; text-align: center; background: #fff; }
+        .msg-time { font-size: 9px; color: var(--text-secondary); margin-top: 2px; }
+        .self .msg-time { text-align: right; } .system .msg-time { text-align: center; }
+
+        .bottom-bar {
+            background: var(--surface); border-top: 1px solid var(--border); padding: 6px 10px; padding-bottom: calc(6px + var(--safe-bottom));
+            display: flex; gap: 5px; align-items: center; flex-shrink: 0; z-index: 15;
+        }
+        .btn-quick { min-width: 48px; height: 42px; border-radius: 10px; border: none; background: #e8784a; color: #fff; font-size: 12px; font-weight: 700; cursor: pointer; }
+        .input-wrap { flex: 1; display: flex; align-items: center; background: #fff; border: 2px solid var(--border); border-radius: 10px; padding: 0 8px; height: 42px; }
+        .input-wrap:focus-within { border-color: var(--gold); }
+        .input-wrap .curr { color: var(--gold); font-weight: 700; margin-right: 4px; }
+        .input-wrap input { flex: 1; background: transparent; border: none; outline: none; font-size: 13px; }
+        .btn-bet, .btn-cancel { min-width: 56px; height: 42px; border-radius: 10px; border: none; color: #fff; font-size: 14px; font-weight: 700; cursor: pointer; }
+        .btn-bet { background: #4ecb71; } .btn-cancel { background: #e85d75; }
+        .btn-refund { min-width: 48px; height: 42px; border-radius: 10px; border: none; background: #f0c060; color: #fff; font-size: 12px; font-weight: 700; cursor: pointer; }
+
+        .float-right {
+            position: fixed; right: 10px; top: 50%; transform: translateY(-50%);
+            display: flex; flex-direction: column; gap: 10px; z-index: 35;
+        }
+        .float-btn {
+            width: 40px; height: 40px; border-radius: 50%; border: 2px solid transparent;
+            color: #fff; font-size: 11px; font-weight: 700;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.18);
+            cursor: pointer; display: flex; align-items: center; justify-content: center;
+            background: #a0a0a0; transition: 0.2s;
+        }
+        .float-btn.mode-switch { background: #e8784a; }
+        .float-btn.scratch-btn { background: var(--gold); }
+        .float-btn.rule-btn { background: #5b9bd5; }
+        .float-btn.check-btn { background: #34c759; }
+        .float-btn.trend-btn { background: #8e44ad; }
+
+        .quick-panel { position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 45; display: flex; flex-direction: column; justify-content: flex-end; opacity: 0; pointer-events: none; transition: 0.28s; }
+        .quick-panel.active { opacity: 1; pointer-events: auto; }
+        .quick-container { background: #fff; border-radius: 20px 20px 0 0; padding: 16px 12px; padding-bottom: calc(16px + var(--safe-bottom)); transform: translateY(100%); transition: 0.32s; border-top: 1px solid var(--border); }
+        .quick-panel.active .quick-container { transform: translateY(0); }
+        .quick-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+        .quick-btn-inner { padding: 14px 6px; border-radius: 10px; background: var(--surface-light); border: 2px solid var(--border); font-size: 15px; font-weight: 700; text-align: center; cursor: pointer; transition: 0.2s; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+        .quick-btn-inner.selected { border-color: var(--gold); background: #fff8e0; color: var(--gold); }
+        .quick-btn-inner.editing { border-color: #4ecb71; background: #e8f5e9; }
+        .quick-btn-inner .type-name { font-size: 16px; font-weight: 700; }
+        .quick-btn-inner .type-odds { font-size: 11px; color: var(--text-secondary); margin-top: 2px; }
+        .quick-input-row { display: flex; gap: 8px; align-items: center; }
+        .quick-input-row input { flex: 1; padding: 10px; border-radius: 10px; border: 1px solid var(--border); font-size: 14px; }
+        .quick-confirm { width: 100%; padding: 12px; margin-top: 8px; border-radius: 12px; border: none; background: #4ecb71; color: #fff; font-size: 16px; font-weight: 700; cursor: pointer; }
+        .quick-close { width: 100%; padding: 10px; margin-top: 4px; border-radius: 10px; border: 1px solid var(--border); background: transparent; color: var(--text-secondary); cursor: pointer; }
+
+        .scratch-overlay,.rule-overlay,.check-overlay,.trend-overlay { position: fixed; inset: 0; background: #000; z-index: 80; display: flex; align-items: center; justify-content: center; opacity: 0; pointer-events: none; transition: opacity 0.3s; }
+        .scratch-overlay.active,.rule-overlay.active,.check-overlay.active,.trend-overlay.active { opacity: 1; pointer-events: auto; }
+        .scratch-card,.rule-card,.check-card,.trend-card { background: #fff; border-radius: 18px; padding: 20px 16px; display: flex; flex-direction: column; align-items: center; gap: 12px; width: 90vw; max-width: 420px; max-height: 80vh; }
+        .check-card,.trend-card { max-height: 85vh; overflow-y: auto; }
+        .scratch-card { aspect-ratio: 1/1.1; }
+        .scratch-title,.rule-title,.check-title,.trend-title { font-size: 18px; font-weight: 700; color: var(--gold); }
+        .scratch-container { position: relative; flex: 1; width: 100%; border-radius: 12px; overflow: hidden; }
+        .scratch-result { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; background: #fff; font-size: 18px; font-weight: 700; }
+        .scratch-canvas { position: absolute; inset: 0; z-index: 2; cursor: pointer; }
+        .scratch-timer { font-size: 12px; color: var(--text-secondary); }
+        .scratch-btns { display: flex; gap: 10px; width: 100%; }
+        .scratch-btns button,.rule-close-btn,.check-close-btn,.trend-close-btn { flex: 1; padding: 10px 0; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; }
+        .scratch-refresh { background: var(--gold); color: #fff; border: none; }
+        .scratch-close-btn,.rule-close-btn,.check-close-btn,.trend-close-btn { background: var(--surface-light); color: var(--text); border: 1px solid var(--border); }
+
+        .rule-content { width: 100%; font-size: 12px; line-height: 1.6; color: var(--text); text-align: left; }
+        .rule-content .rm { font-weight: 700; color: var(--gold); margin-top: 8px; font-size: 13px; }
+        .rule-content .rd { margin-left: 4px; color: var(--text-secondary); font-size: 11px; }
+        .rule-content .odds-line { color: var(--text); font-size: 11px; margin: 2px 0 0 4px; }
+
+        .check-list { width: 100%; display: flex; flex-direction: column; gap: 8px; font-size: 13px; }
+        .check-item { background: var(--surface-light); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; border: 1px solid var(--border); }
+        .check-item .top-row { display: flex; justify-content: space-between; align-items: center; }
+        .check-item .left { display: flex; flex-direction: column; gap: 2px; }
+        .check-item .right { text-align: right; font-weight: 700; font-size: 14px; }
+        .check-item .mode-badge { background: var(--gold); color: #fff; border-radius: 4px; padding: 2px 6px; font-size: 11px; margin-right: 4px; }
+        .check-item .win { color: var(--green); } .check-item .lose { color: var(--red); } .check-item .pending { color: var(--text-secondary); } .check-item .invalid { color: var(--red); }
+        .check-item .summary-row { display: flex; justify-content: space-between; font-size: 12px; color: var(--text-secondary); border-top: 1px dashed var(--border); padding-top: 4px; margin-top: 2px; }
+        .check-item .summary-row span { font-weight: 600; color: var(--text); }
+
+        .trend-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+        .trend-table th { background: var(--surface-light); padding: 8px 6px; border-bottom: 2px solid var(--border); font-weight: 700; color: var(--text); text-align: center; font-size: 11px; }
+        .trend-table td { padding: 7px 6px; border-bottom: 1px solid var(--border); text-align: center; }
+        .trend-table .highlight-red { color: #e85d75; font-weight: 700; }
+
+        .mode-select-panel { position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 55; display: flex; flex-direction: column; justify-content: flex-end; opacity: 0; pointer-events: none; transition: 0.28s; }
+        .mode-select-panel.active { opacity: 1; pointer-events: auto; }
+        .mode-select-container { background: #fff; border-radius: 20px 20px 0 0; padding: 16px; padding-bottom: calc(16px + var(--safe-bottom)); transform: translateY(100%); transition: 0.32s; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 10px; }
+        .mode-select-panel.active .mode-select-container { transform: translateY(0); }
+        .mode-option { padding: 14px; border-radius: 12px; background: var(--surface-light); text-align: center; font-weight: 700; font-size: 15px; cursor: pointer; border: 2px solid transparent; }
+        .mode-option.active { border-color: var(--gold); background: #fff4e0; color: var(--gold); }
+
+        .toast { position: fixed; top: 50%; left: 50%; transform: translate(-50%,-50%) scale(0.8); background: rgba(0,0,0,0.85); color: #fff; padding: 10px 20px; border-radius: 20px; font-size: 13px; z-index: 100; pointer-events: none; opacity: 0; transition: 0.3s; }
+        .toast.show { opacity: 1; transform: translate(-50%,-50%) scale(1); }
+        .toast.warn { background: rgba(220,80,60,0.9); }
+
+        /* 回分模态框 */
+        .refund-modal {
+            position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 200;
+            display: flex; align-items: center; justify-content: center;
+            opacity: 0; pointer-events: none; transition: 0.3s;
+        }
+        .refund-modal.active { opacity: 1; pointer-events: auto; }
+        .refund-modal .modal-box {
+            background: #fff; border-radius: 20px; padding: 24px 20px;
+            width: 90%; max-width: 340px; text-align: center;
+        }
+        .refund-modal .modal-box h3 { font-size: 18px; margin-bottom: 12px; color: var(--gold); }
+        .refund-modal .modal-box input {
+            width: 100%; padding: 10px; border-radius: 8px; border: 1px solid var(--border);
+            font-size: 16px; text-align: center; margin-bottom: 16px;
+        }
+        .refund-modal .modal-box .btns { display: flex; gap: 10px; }
+        .refund-modal .modal-box .btns button {
+            flex: 1; padding: 10px 0; border-radius: 8px; border: none;
+            font-weight: 700; font-size: 16px; cursor: pointer;
+        }
+        .refund-modal .modal-box .btns .confirm { background: var(--gold); color: #fff; }
+        .refund-modal .modal-box .btns .cancel { background: var(--surface-light); color: var(--text); border: 1px solid var(--border); }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="mode-title" id="modeTitle">竞彩2.0</div>
+        <div class="balance-row"><span class="label">积分:</span><span class="value" id="balanceDisplay">10000</span></div>
+    </div>
+    <div class="result-display">
+        <div class="result-text" id="resultText"><span style="color:var(--text-secondary)">等待开奖</span></div>
+        <div class="timer-center">开奖: <span class="tv" id="timerDisplay">60</span> 秒</div>
+    </div>
+    <div class="chat-area" id="chatArea"></div>
+    <div class="bottom-bar">
+        <button class="btn-quick" onclick="openQuickPanel()">快捷</button>
+        <div class="input-wrap"><span class="curr">J</span><input type="text" id="cmdInput" placeholder="大双100大500" autocomplete="off"></div>
+        <button class="btn-cancel" onclick="cancelBet()">撤单</button>
+        <button class="btn-refund" onclick="openRefundModal()">回分</button>
+        <button class="btn-bet" onclick="executeCmd()">下注</button>
+    </div>
+    <div class="float-right">
+        <button class="float-btn mode-switch" onclick="openModeSelect()">换彩</button>
+        <button class="float-btn scratch-btn" onclick="openScratch()">刮奖</button>
+        <button class="float-btn trend-btn" onclick="openTrend()">走势</button>
+        <button class="float-btn rule-btn" onclick="openRule()">规则</button>
+        <button class="float-btn check-btn" onclick="openCheck()">核对</button>
+    </div>
+    <div class="quick-panel" id="quickPanel"><div class="quick-container"><div class="quick-grid" id="quickGrid"></div><div class="quick-input-row"><input type="number" id="quickAmountInput" placeholder="输入金额（最低2）" min="2" step="1"></div><button class="quick-confirm" onclick="submitQuickBets()">确认下注</button><button class="quick-close" onclick="closeQuickPanel()">关闭</button></div></div>
+    <div class="scratch-overlay" id="scratchOverlay"><div class="scratch-card"><div class="scratch-title">愿君好运</div><div class="scratch-container" id="scratchContainer"><div class="scratch-result" id="scratchResult"></div><canvas class="scratch-canvas" id="scratchCanvas"></canvas></div><div class="scratch-timer">开奖: <span id="scratchTimerDisplay">60</span> 秒</div><div class="scratch-btns"><button class="scratch-refresh" onclick="refreshScratch()">刷新</button><button class="scratch-close-btn" onclick="closeScratch()">关闭</button></div></div></div>
+    <div class="rule-overlay" id="ruleOverlay"><div class="rule-card"><div class="rule-title">规则说明</div><div class="rule-content" id="ruleContent"></div><button class="rule-close-btn" onclick="closeRule()">关闭</button></div></div>
+    <div class="check-overlay" id="checkOverlay"><div class="check-card"><div class="check-title">核对记录</div><div class="check-list" id="checkList"></div><button class="check-close-btn" onclick="closeCheck()">关闭</button></div></div>
+    <div class="trend-overlay" id="trendOverlay"><div class="trend-card"><div class="trend-title">走势</div><div style="width:100%;overflow-x:auto;"><table class="trend-table" id="trendTable"></table></div><button class="trend-close-btn" onclick="closeTrend()">关闭</button></div></div>
+    <div class="mode-select-panel" id="modeSelectPanel"><div class="mode-select-container" id="modeSelectContainer"></div></div>
+    <div class="toast" id="toast"></div>
+
+    <!-- 回分模态框 -->
+    <div class="refund-modal" id="refundModal">
+        <div class="modal-box">
+            <h3>回分申请</h3>
+            <p style="font-size:14px; color:var(--text-secondary); margin-bottom:8px;">输入要减少的积分（整数）</p>
+            <input type="number" id="refundAmount" min="1" step="1" placeholder="请输入整数">
+            <div class="btns">
+                <button class="cancel" onclick="closeRefundModal()">取消</button>
+                <button class="confirm" onclick="submitRefund()">确定</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 获取当前用户名（用于回分申请）
+        let currentUser = '游客';
+        try {
+            const raw = localStorage.getItem('current_user');
+            if (raw) {
+                const user = JSON.parse(raw);
+                if (user && user.username) currentUser = user.username;
+            }
+        } catch(e) {}
+        window.__currentUser = currentUser;
+
+        (function() {
+            // =============== 配置存储键 ===============
+            const STORAGE_KEY = 'lottery_config';
+            const MODE_NAMES = { classic: '竞彩2.0', expert1: '竞彩2.6', expert2: '竞彩3.2', expert3: '竞彩3.8' };
+            const MODE_SHORT = { classic: '2.0', expert1: '2.6', expert2: '3.2', expert3: '3.8' };
+            const typeLabel = {
+                'small-odd':'小单','small-even':'小双','big-odd':'大单','big-even':'大双',
+                'big':'大','small':'小','odd':'单','even':'双'
+            };
+            const typeTag = {
+                'small-odd':'tag-small-odd','small-even':'tag-small-even',
+                'big-odd':'tag-big-odd','big-even':'tag-big-even'
+            };
+            const allTypes = ['small-odd','small-even','big-odd','big-even','big','small','odd','even'];
+            const quickTypes = ['big','small','odd','even','big-even','big-odd','small-odd','small-even'];
+            const nicknames = ["暴击狗庄","打死狗庄","一夜暴富","赌神再世","韭菜收割机","钻石王老五","输光光","必定翻盘","疯狂下注王","单车变摩托","别墅靠海","财务自由","梭哈是一种智慧","下注如风","绝地反击","咸鱼翻身","幸运锦鲤","横财就手","天天涨停","欧皇附体","暴打庄家","天选之子","反买稳如狗","一注成名","富贵险中求"];
+            const avatarColors = ['#e85d75','#e8784a','#5b9bd5','#4a8ab5','#4ecb71','#ff8c69','#f0c060','#98c88c','#bb8fce','#7dcea0'];
+            const playerName = nicknames[Math.floor(Math.random()*nicknames.length)];
+            const playerColor = avatarColors[Math.floor(Math.random()*avatarColors.length)];
+
+            // =============== 状态 ===============
+            let balance = 10000;
+            let currentMode = 'classic';
+            let roundDuration = 60;
+            let lockTime = 15;
+            let modes = {};
+            let presetDice = null;
+            let isRoundInvalid = false;
+
+            let roundSeconds = 60;
+            let timer = null;
+            let locked = false;
+            let lockMsgSent = false;
+            let betHistory = [];
+            let recentDraws = [];
+            let lastDrawResult = null;
+            let currentRoundId = 0;
+            let botQueue = [];
+            let botTimer = null;
+            let scratchUpdateTimer = null;
+            let quickSelected = {};
+            let editingType = null;
+
+            // =============== DOM 引用 ===============
+            const $ = id => document.getElementById(id);
+
+            // =============== 加载配置 ===============
+            function loadConfig() {
+                try {
+                    const raw = localStorage.getItem(STORAGE_KEY);
+                    if (raw) {
+                        const parsed = JSON.parse(raw);
+                        const def = {
+                            roundDuration: 60,
+                            lockTime: 15,
+                            balance: 10000,
+                            modes: JSON.parse(JSON.stringify(defaultOdds)),
+                            presetDice: null,
+                            isRoundInvalid: false,
+                            currentMode: 'classic'
+                        };
+                        const config = {
+                            roundDuration: parsed.roundDuration || def.roundDuration,
+                            lockTime: parsed.lockTime || def.lockTime,
+                            balance: parsed.balance ?? def.balance,
+                            modes: parsed.modes ? JSON.parse(JSON.stringify(parsed.modes)) : def.modes,
+                            presetDice: parsed.presetDice || null,
+                            isRoundInvalid: parsed.isRoundInvalid || false,
+                            currentMode: parsed.currentMode || 'classic'
+                        };
+                        for (const mk in defaultOdds) {
+                            if (!config.modes[mk]) config.modes[mk] = JSON.parse(JSON.stringify(defaultOdds[mk]));
+                            for (const tk of allTypes) {
+                                if (config.modes[mk][tk] === undefined) config.modes[mk][tk] = defaultOdds[mk][tk];
+                            }
+                        }
+                        return config;
+                    }
+                } catch (e) { /* ignore */ }
+                return {
+                    roundDuration: 60,
+                    lockTime: 15,
+                    balance: 10000,
+                    modes: JSON.parse(JSON.stringify(defaultOdds)),
+                    presetDice: null,
+                    isRoundInvalid: false,
+                    currentMode: 'classic'
+                };
+            }
+
+            const defaultOdds = {
+                classic: { 'small-odd':5, 'small-even':4.2, 'big-odd':4.2, 'big-even':5, 'big':2, 'small':2, 'odd':2, 'even':2 },
+                expert1: { 'small-odd':6, 'small-even':5.2, 'big-odd':5.2, 'big-even':6, 'big':2.6, 'small':2.6, 'odd':2.6, 'even':2.6 },
+                expert2: { 'small-odd':7, 'small-even':6.2, 'big-odd':6.2, 'big-even':7, 'big':3.8, 'small':3.8, 'odd':3.8, 'even':3.8 },
+                expert3: { 'small-odd':10, 'small-even':9.2, 'big-odd':9.2, 'big-even':10, 'big':4.6, 'small':4.6, 'odd':4.6, 'even':4.6 }
+            };
+
+            function applyConfig(config) {
+                roundDuration = config.roundDuration;
+                lockTime = config.lockTime;
+                balance = config.balance;
+                modes = config.modes;
+                presetDice = config.presetDice;
+                isRoundInvalid = config.isRoundInvalid;
+                if (config.currentMode) currentMode = config.currentMode;
+                updateBalance();
+                updateModeDisplay();
+                buildQuickGrid();
+                buildModeSelectPanel();
+                if (!timer) {
+                    startRound();
+                } else {
+                    updateTimer();
+                }
+            }
+
+            // =============== storage 监听（跨标签页同步） ===============
+            window.addEventListener('storage', function(e) {
+                if (e.key === STORAGE_KEY && e.newValue) {
+                    try {
+                        const config = JSON.parse(e.newValue);
+                        applyConfig(config);
+                    } catch (err) { /* ignore */ }
+                }
+            });
+
+            function init() {
+                const config = loadConfig();
+                applyConfig(config);
+                // 音频
+                let audioCtx = null;
+                function ensureAudioCtx() { if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext()); if (audioCtx.state === 'suspended') audioCtx.resume(); }
+                document.body.addEventListener('click', ensureAudioCtx, { once: true });
+                document.body.addEventListener('touchstart', ensureAudioCtx, { once: true });
+                window.playDingSound = function() {
+                    ensureAudioCtx();
+                    const now = audioCtx.currentTime;
+                    [800, 1000].forEach((freq, i) => {
+                        const osc = audioCtx.createOscillator();
+                        const gain = audioCtx.createGain();
+                        osc.type = 'sine';
+                        osc.frequency.value = freq;
+                        gain.gain.setValueAtTime(0.3, now + i * 0.12);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.12 + 0.25);
+                        osc.connect(gain);
+                        gain.connect(audioCtx.destination);
+                        osc.start(now + i * 0.12);
+                        osc.stop(now + i * 0.12 + 0.25);
+                    });
+                };
+                // 面板事件
+                document.getElementById('quickPanel').addEventListener('click', e => { if (e.target === e.currentTarget) closeQuickPanel(); });
+                document.getElementById('scratchOverlay').addEventListener('click', e => { if (e.target === e.currentTarget) closeScratch(); });
+                document.getElementById('ruleOverlay').addEventListener('click', e => { if (e.target === e.currentTarget) closeRule(); });
+                document.getElementById('checkOverlay').addEventListener('click', e => { if (e.target === e.currentTarget) closeCheck(); });
+                document.getElementById('trendOverlay').addEventListener('click', e => { if (e.target === e.currentTarget) closeTrend(); });
+                document.getElementById('modeSelectPanel').addEventListener('click', e => { if (e.target === e.currentTarget) closeModeSelect(); });
+                const quickAmountInput = $('quickAmountInput');
+                quickAmountInput.addEventListener('input', function() {
+                    const val = parseInt(this.value);
+                    if (!isNaN(val) && val >= 2 && Number.isInteger(val) && editingType) {
+                        quickSelected[editingType] = val;
+                        buildQuickGrid();
+                    } else if (editingType && (isNaN(val) || val < 2 || !Number.isInteger(val))) {
+                        delete quickSelected[editingType];
+                        buildQuickGrid();
+                    }
+                });
+                document.addEventListener('keydown', e => {
+                    if (e.key === 'Escape' && $('quickPanel').classList.contains('active')) closeQuickPanel();
+                    if (e.key === 'Enter' && document.activeElement === $('cmdInput')) {
+                        e.preventDefault();
+                        executeCmd();
+                    }
+                });
+                startRound();
+                // 启动回分状态轮询
+                setInterval(checkRefundStatus, 2000);
+            }
+
+            // =============== 工具函数 ===============
+            function shuffle(arr) { for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [arr[i], arr[j]] = [arr[j], arr[i]]; } return arr; }
+            function rNick() { return nicknames[Math.floor(Math.random() * nicknames.length)]; }
+            function rColor() { return avatarColors[Math.floor(Math.random() * avatarColors.length)]; }
+            function now() { const d = new Date(); return d.getHours().toString().padStart(2,'0')+':'+d.getMinutes().toString().padStart(2,'0')+':'+d.getSeconds().toString().padStart(2,'0'); }
+            function scrollChat() { requestAnimationFrame(() => { const a = $('chatArea'); a.scrollTop = a.scrollHeight; }); }
+            function showToast(msg, warn) {
+                const el = $('toast');
+                el.textContent = msg;
+                el.className = 'toast' + (warn ? ' warn' : '');
+                el.classList.add('show');
+                clearTimeout(el._t);
+                el._t = setTimeout(() => el.classList.remove('show'), 1600);
+            }
+            // 暴露给外部
+            window.showToast = showToast;
+
+            // =============== UI 更新 ===============
+            function updateBalance() { $('balanceDisplay').textContent = balance.toLocaleString(); }
+            function updateModeDisplay() { $('modeTitle').textContent = MODE_NAMES[currentMode] || '竞彩2.0'; }
+            function updateTimer() {
+                $('timerDisplay').textContent = roundSeconds;
+                $('timerDisplay').classList.toggle('locked', locked || roundSeconds <= lockTime);
+                if ($('scratchTimerDisplay')) $('scratchTimerDisplay').textContent = roundSeconds;
+            }
+            function updateResult(d) {
+                if (!d) { $('resultText').innerHTML = '<span style="color:var(--text-secondary)">等待开奖</span>'; return; }
+                const { d1, d2, d3, sum, type } = d;
+                const g = (sum === 13 || sum === 14) ? 'gray' : '';
+                $('resultText').innerHTML = `
+                    <span class="circle-num ${g}">${d1}</span><span style="margin:0 2px;">+</span>
+                    <span class="circle-num ${g}">${d2}</span><span style="margin:0 2px;">+</span>
+                    <span class="circle-num ${g}">${d3}</span><span style="margin:0 4px;">=</span>
+                    <span style="font-weight:900;color:${g==='gray'?'#aaa':'inherit'}">${sum}</span>
+                    <span class="result-tag ${typeTag[type]||''}">${typeLabel[type]}</span>
+                `;
+            }
+
+            // =============== 模式切换 ===============
+            function buildModeSelectPanel() {
+                const c = $('modeSelectContainer');
+                c.innerHTML = Object.keys(MODE_NAMES).map(m =>
+                    `<div class="mode-option ${m===currentMode?'active':''}" data-mode="${m}" onclick="switchMode('${m}')">${MODE_NAMES[m]}</div>`
+                ).join('');
+            }
+            window.switchMode = function(mode) {
+                if (mode === currentMode) return;
+                currentMode = mode;
+                const config = loadConfig();
+                config.currentMode = mode;
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(config));
+                buildQuickGrid();
+                closeModeSelect();
+                buildModeSelectPanel();
+                updateModeDisplay();
+                showToast('切换至 ' + MODE_NAMES[mode], false);
+            };
+            window.openModeSelect = function() { buildModeSelectPanel(); $('modeSelectPanel').classList.add('active'); };
+            window.closeModeSelect = function() { $('modeSelectPanel').classList.remove('active'); };
+
+            // =============== 快捷面板 ===============
+            function buildQuickGrid() {
+                const grid = $('quickGrid');
+                const odds = modes[currentMode] || {};
+                grid.innerHTML = quickTypes.map(t => {
+                    const sn = typeLabel[t];
+                    const od = odds[t] || 0;
+                    const hasAmount = quickSelected[t] !== undefined;
+                    const isEditing = (editingType === t) && !hasAmount;
+                    let cls = '';
+                    if (hasAmount) cls = 'selected';
+                    else if (isEditing) cls = 'editing';
+                    const displayAmt = hasAmount ? ' ' + quickSelected[t] : '';
+                    return `<div class="quick-btn-inner ${cls}" data-type="${t}" onclick="selectQuickType('${t}')">
+                                <span class="type-name">${sn}${displayAmt}</span>
+                                <span class="type-odds">${od}</span>
+                            </div>`;
+                }).join('');
+            }
+            window.selectQuickType = function(type) {
+                if (quickSelected[type] !== undefined) {
+                    delete quickSelected[type];
+                    if (editingType === type) editingType = null;
+                } else {
+                    editingType = type;
+                    $('quickAmountInput').value = '';
+                    $('quickAmountInput').focus();
+                }
+                buildQuickGrid();
+            };
+            window.submitQuickBets = function() {
+                const bets = [];
+                for (const [type, amount] of Object.entries(quickSelected)) {
+                    bets.push({ type, amount: parseInt(amount) });
+                }
+                if (bets.length === 0) { showToast('请至少选择一个类型并输入金额', true); return; }
+                if (doBet(bets)) {
+                    quickSelected = {};
+                    editingType = null;
+                    buildQuickGrid();
+                    closeQuickPanel();
+                }
+            };
+            window.openQuickPanel = function() {
+                quickSelected = {};
+                editingType = null;
+                buildQuickGrid();
+                $('quickAmountInput').value = '';
+                $('quickPanel').classList.add('active');
+            };
+            window.closeQuickPanel = function() { $('quickPanel').classList.remove('active'); };
+
+            // =============== 下注逻辑 ===============
+            function doBet(bets) {
+                if (locked) { showToast('已封盘，无法下注', true); return false; }
+                for (const b of bets) {
+                    if (b.amount < 2 || !Number.isInteger(b.amount)) {
+                        showToast('每个下注最低2积分，且必须为整数', true);
+                        return false;
+                    }
+                }
+                const total = bets.reduce((s, b) => s + b.amount, 0);
+                if (total > balance) { showToast('积分不足', true); return false; }
+                balance -= total;
+                updateBalance();
+                const time = now();
+                bets.forEach(b => {
+                    const existing = betHistory.find(h => h.mode === currentMode && h.type === b.type && h.outcome === null);
+                    if (existing) {
+                        existing.amount += b.amount;
+                        existing.time = time;
+                    } else {
+                        betHistory.push({
+                            id: Date.now() + Math.random(),
+                            time,
+                            mode: currentMode,
+                            type: b.type,
+                            amount: b.amount,
+                            drawResult: null,
+                            outcome: null,
+                            winAmount: null,
+                            roundId: null
+                        });
+                    }
+                });
+                const summary = getCurrentModeSummary();
+                addSelfMsg(summary);
+                // 保存余额到配置
+                saveBalanceToConfig();
+                return true;
+            }
+
+            function getCurrentModeSummary() {
+                const grouped = {};
+                betHistory.filter(h => h.mode === currentMode && h.outcome === null).forEach(h => {
+                    if (!grouped[h.type]) grouped[h.type] = 0;
+                    grouped[h.type] += h.amount;
+                });
+                const parts = Object.entries(grouped).map(([type, amount]) => typeLabel[type] + ' ' + amount);
+                return parts.length ? MODE_SHORT[currentMode] + '下注 ' + parts.join(' ') : '';
+            }
+
+            window.executeCmd = function() {
+                const text = $('cmdInput').value.trim();
+                if (!text) return;
+                const bets = parseCmd(text);
+                if (!bets.length) { showToast('格式错误，例：大双100', true); return; }
+                if (doBet(bets)) $('cmdInput').value = '';
+            };
+
+            function parseCmd(text) {
+                const bets = [];
+                const re = /(大单|大双|小单|小双|大|小|单|双)\s*(\d+)/g;
+                let m;
+                while ((m = re.exec(text)) !== null) {
+                    const amt = parseInt(m[2], 10);
+                    if (amt > 0) {
+                        let k;
+                        switch (m[1]) {
+                            case '大单': k = 'big-odd'; break;
+                            case '大双': k = 'big-even'; break;
+                            case '小单': k = 'small-odd'; break;
+                            case '小双': k = 'small-even'; break;
+                            case '大': k = 'big'; break;
+                            case '小': k = 'small'; break;
+                            case '单': k = 'odd'; break;
+                            case '双': k = 'even'; break;
+                        }
+                        if (k) bets.push({ type: k, amount: amt });
+                    }
+                }
+                return bets;
+            }
+
+            window.cancelBet = function() {
+                if (locked) { showToast('已封盘，无法撤单', true); return; }
+                const pending = betHistory.filter(h => h.mode === currentMode && h.outcome === null);
+                if (pending.length === 0) { showToast('没有可撤回的下注', true); return; }
+                const totalRefund = pending.reduce((s, h) => s + h.amount, 0);
+                balance += totalRefund;
+                updateBalance();
+                pending.forEach(h => {
+                    const idx = betHistory.indexOf(h);
+                    if (idx > -1) betHistory.splice(idx, 1);
+                });
+                addSystem(`撤单成功，退回 ${totalRefund} 积分`);
+                saveBalanceToConfig();
+            };
+
+            // =============== 聊天消息 ===============
+            function addSelfMsg(text) {
+                const w = document.createElement('div');
+                w.className = 'chat-msg self';
+                w.innerHTML = `<div class="avatar" style="background:${playerColor}">${playerName.charAt(0)}</div>
+                               <div class="msg-content"><div class="msg-sender">${playerName}</div>
+                               <div class="msg-bubble">${text}</div><div class="msg-time">${now()}</div></div>`;
+                $('chatArea').appendChild(w);
+                scrollChat();
+            }
+            function addSystem(text) {
+                const w = document.createElement('div');
+                w.className = 'chat-msg system';
+                w.innerHTML = `<div class="msg-content"><div class="msg-bubble">${text}</div><div class="msg-time">${now()}</div></div>`;
+                $('chatArea').appendChild(w);
+                scrollChat();
+            }
+            function addBotMsg(bot) {
+                const w = document.createElement('div');
+                w.className = 'chat-msg bot';
+                w.innerHTML = `<div class="avatar" style="background:${bot.color}">${bot.name.charAt(0)}</div>
+                               <div class="msg-content"><div class="msg-sender">${bot.name}</div>
+                               <div class="msg-bubble">${bot.text}</div><div class="msg-time">${now()}</div></div>`;
+                $('chatArea').appendChild(w);
+                scrollChat();
+            }
+
+            // =============== 机器人 ===============
+            function genBots() {
+                const count = 10 + Math.floor(Math.random() * 8);
+                const names = shuffle([...nicknames]);
+                const bots = [];
+                for (let i = 0; i < count; i++) {
+                    const nm = i < names.length ? names[i] : names[i % names.length] + Math.floor(i / names.length);
+                    const tc = 1 + Math.floor(Math.random() * 3);
+                    const types = shuffle([...allTypes]).slice(0, tc);
+                    const amounts = types.map(() => [10, 20, 30, 50, 80, 100, 150, 200][Math.floor(Math.random() * 8)]);
+                    const text = types.map((t, idx) => typeLabel[t] + ' ' + amounts[idx]).join(' ');
+                    bots.push({ name: nm, text, color: rColor() });
+                }
+                return bots;
+            }
+            function showBotBatch() {
+                if (botTimer) clearTimeout(botTimer);
+                if (!botQueue.length) return;
+                const sz = Math.min(2 + Math.floor(Math.random() * 3), botQueue.length);
+                for (let i = 0; i < sz; i++) addBotMsg(botQueue.shift());
+                if (botQueue.length) botTimer = setTimeout(showBotBatch, 1800 + Math.random() * 2800);
+            }
+
+            // =============== 开奖核心 ===============
+            function startRound() {
+                if (timer) clearInterval(timer);
+                roundSeconds = roundDuration;
+                locked = false;
+                lockMsgSent = false;
+                updateTimer();
+                timer = setInterval(() => {
+                    roundSeconds--;
+                    updateTimer();
+                    if (roundSeconds <= lockTime && !locked) {
+                        locked = true;
+                        if (!lockMsgSent) {
+                            lockMsgSent = true;
+                            addSystem('封盘，无法下注，距开奖还剩 ' + roundSeconds + ' 秒');
+                        }
+                    }
+                    if (roundSeconds <= 0) {
+                        clearInterval(timer);
+                        executeDraw();
+                    }
+                }, 1000);
+                botQueue = genBots();
+                showBotBatch();
+            }
+
+            function isBasicType(type) { return ['big','small','odd','even'].includes(type); }
+            function isBetWin(betType, sum) {
+                switch (betType) {
+                    case 'big': return sum >= 14;
+                    case 'small': return sum <= 13;
+                    case 'odd': return sum % 2 === 1;
+                    case 'even': return sum % 2 === 0;
+                    case 'small-odd': return sum <= 13 && sum % 2 === 1;
+                    case 'small-even': return sum <= 13 && sum % 2 === 0;
+                    case 'big-odd': return sum >= 14 && sum % 2 === 1;
+                    case 'big-even': return sum >= 14 && sum % 2 === 0;
+                }
+                return false;
+            }
+
+            function getSpecialLoss(mode, d1, d2, d3, sum) {
+                if (mode === 'expert3') {
+                    if ((d1 + d2) === 9 || (d1 + d2) === 10) return true;
+                    const nums = [d1, d2, d3];
+                    if (nums.includes(5) || nums.includes(6)) return true;
+                    if (sum === 13 || sum === 14) return true;
+                    return false;
+                }
+                if (mode === 'expert1') {
+                    const arr = [d1, d2, d3].sort((a, b) => a - b);
+                    if (d1 === d2 && d2 === d3) return true;
+                    if (d1 === d2 || d2 === d3 || d1 === d3) return true;
+                    if (arr[1] === arr[0] + 1 && arr[2] === arr[1] + 1) return true;
+                    return false;
+                }
+                if (sum === 13 || sum === 14) return true;
+                if (mode === 'expert2') {
+                    if (d1 === 0 || d1 === 9 || d2 === 0 || d2 === 9 || d3 === 0 || d3 === 9) return true;
+                }
+                return false;
+            }
+
+            function executeDraw() {
+                currentRoundId++;
+                let d1, d2, d3;
+                if (presetDice && presetDice.d1 !== null && presetDice.d2 !== null && presetDice.d3 !== null) {
+                    d1 = presetDice.d1; d2 = presetDice.d2; d3 = presetDice.d3;
+                    presetDice = null;
+                    const config = loadConfig();
+                    config.presetDice = null;
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(config));
+                } else {
+                    d1 = Math.floor(Math.random() * 10);
+                    d2 = Math.floor(Math.random() * 10);
+                    d3 = Math.floor(Math.random() * 10);
+                }
+                const sum = d1 + d2 + d3;
+                const rType = sum <= 13 ? (sum % 2 === 1 ? 'small-odd' : 'small-even') : (sum % 2 === 1 ? 'big-odd' : 'big-even');
+                lastDrawResult = { d1, d2, d3, sum, type: rType };
+                updateResult(lastDrawResult);
+                window.playDingSound();
+                recentDraws.push({ roundId: currentRoundId, d1, d2, d3, sum, type: rType });
+                if (recentDraws.length > 30) recentDraws.shift();
+                const recentStr = '近期开奖：' + recentDraws.slice(-12).map(r =>
+                    `<span style="font-weight:600;color:${r.sum===13||r.sum===14?'#aaa':'inherit'}">${r.sum}</span>`
+                ).join(' ');
+
+                if (isRoundInvalid) {
+                    let totalRefund = 0;
+                    betHistory.forEach(h => {
+                        if (h.outcome === null) {
+                            h.roundId = currentRoundId;
+                            h.outcome = 'invalid';
+                            h.winAmount = 0;
+                            h.drawResult = { d1, d2, d3, sum, type: rType };
+                            totalRefund += h.amount;
+                        }
+                    });
+                    balance += totalRefund;
+                    updateBalance();
+                    addSystem(`开奖 ${d1}+${d2}+${d3}=${sum} 【${typeLabel[rType]}】<br>${recentStr}<br><span style="color:#e85d75;">该期无效，退回 ${totalRefund} 积分</span>`);
+                } else {
+                    const modeGroups = {};
+                    betHistory.forEach(h => {
+                        if (h.outcome !== null) return;
+                        const odds = modes[h.mode];
+                        let payout = 0, outcome = '';
+                        const isBasic = isBasicType(h.type);
+                        const betWin = isBetWin(h.type, sum);
+                        if (h.mode === 'expert1') {
+                            if (sum === 13 || sum === 14) {
+                                if (isBasic) { if (betWin) { outcome = 'back'; payout = h.amount; } else { outcome = 'lose'; } }
+                                else { outcome = 'lose'; }
+                            } else {
+                                const specialLoss = getSpecialLoss(h.mode, d1, d2, d3, sum);
+                                if (specialLoss) { if (betWin) { outcome = 'back'; payout = h.amount; } else { outcome = 'lose'; } }
+                                else { if (betWin) { outcome = 'win'; payout = Math.floor(h.amount * odds[h.type]); } else { outcome = 'lose'; } }
+                            }
+                        } else if (h.mode === 'classic') {
+                            if (sum === 13 || sum === 14) { outcome = 'lose'; }
+                            else { if (betWin) { outcome = 'win'; payout = Math.floor(h.amount * odds[h.type]); } else { outcome = 'lose'; } }
+                        } else if (h.mode === 'expert2') {
+                            const specialLoss2 = (sum === 13 || sum === 14) || (d1 === 0 || d1 === 9 || d2 === 0 || d2 === 9 || d3 === 0 || d3 === 9);
+                            if (specialLoss2) { outcome = 'lose'; }
+                            else { if (betWin) { outcome = 'win'; payout = Math.floor(h.amount * odds[h.type]); } else { outcome = 'lose'; } }
+                        } else if (h.mode === 'expert3') {
+                            const specialLoss3 = getSpecialLoss(h.mode, d1, d2, d3, sum);
+                            if (specialLoss3) { outcome = 'lose'; }
+                            else { if (betWin) { outcome = 'win'; payout = Math.floor(h.amount * odds[h.type]); } else { outcome = 'lose'; } }
+                        }
+                        h.roundId = currentRoundId;
+                        h.drawResult = { d1, d2, d3, sum, type: rType };
+                        h.outcome = outcome;
+                        h.winAmount = payout;
+                        balance += payout;
+                        if (!modeGroups[h.mode]) modeGroups[h.mode] = { totalBet: 0, totalPayout: 0, lines: [] };
+                        modeGroups[h.mode].totalBet += h.amount;
+                        modeGroups[h.mode].totalPayout += payout;
+                        const sign = outcome === 'win' ? '+' : (outcome === 'back' ? '回本' : '-');
+                        modeGroups[h.mode].lines.push(`${typeLabel[h.type]} ${sign}${outcome === 'win' ? payout : h.amount}`);
+                    });
+                    let resultMsg = `开奖 ${d1}+${d2}+${d3}=${sum} 【${typeLabel[rType]}】<br>${recentStr}`;
+                    if (Object.keys(modeGroups).length > 0) {
+                        const groupLines = [];
+                        for (const [mode, data] of Object.entries(modeGroups)) {
+                            const net = data.totalPayout - data.totalBet;
+                            groupLines.push(`${MODE_NAMES[mode]}：${data.lines.join(' | ')} &nbsp;结算 ${net>=0?'+':''}${net}积分`);
+                        }
+                        resultMsg += '<br>' + groupLines.join('<br>');
+                    }
+                    addSystem(resultMsg);
+                    updateBalance();
+                }
+                // 保存余额到配置
+                saveBalanceToConfig();
+                if ($('scratchOverlay').classList.contains('active')) initScratch();
+                clearInterval(timer);
+                timer = null;
+                startRound();
+            }
+
+            // =============== 保存余额到配置（用于回分和撤单） ===============
+            function saveBalanceToConfig() {
+                const config = loadConfig();
+                config.balance = balance;
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(config));
+                // 触发同页面 storage 事件（虽然不会触发自身，但用于其他标签页）
+                window.dispatchEvent(new StorageEvent('storage', {
+                    key: STORAGE_KEY,
+                    newValue: JSON.stringify(config),
+                    storageArea: localStorage
+                }));
+            }
+            window.saveBalanceToConfig = saveBalanceToConfig;
+
+            // =============== 回分功能 ===============
+            window.openRefundModal = function() {
+                document.getElementById('refundModal').classList.add('active');
+                document.getElementById('refundAmount').value = '';
+                document.getElementById('refundAmount').focus();
+            };
+            window.closeRefundModal = function() {
+                document.getElementById('refundModal').classList.remove('active');
+            };
+            window.submitRefund = function() {
+                const input = document.getElementById('refundAmount');
+                const val = parseInt(input.value.trim(), 10);
+                if (isNaN(val) || !Number.isInteger(val) || val <= 0) {
+                    showToast('请输入有效的正整数', true);
+                    return;
+                }
+                if (val > balance) {
+                    showToast('积分不足', true);
+                    return;
+                }
+                const id = 'refund_' + Date.now() + '_' + Math.random().toString(36).substr(2, 6);
+                const request = {
+                    id: id,
+                    user: window.__currentUser || '游客',
+                    amount: val,
+                    status: 'pending',
+                    timestamp: new Date().toISOString()
+                };
+                let requests = [];
+                try {
+                    const raw = localStorage.getItem('refund_requests');
+                    if (raw) requests = JSON.parse(raw);
+                    if (!Array.isArray(requests)) requests = [];
+                } catch(e) {}
+                requests.push(request);
+                localStorage.setItem('refund_requests', JSON.stringify(requests));
+                // 扣除积分
+                balance -= val;
+                updateBalance();
+                saveBalanceToConfig();
+                showToast('回分申请已提交，等待管理员审核', false);
+                closeRefundModal();
+            };
+
+            // =============== 轮询检查回分状态 ===============
+            function checkRefundStatus() {
+                try {
+                    const raw = localStorage.getItem('refund_requests');
+                    if (!raw) return;
+                    const requests = JSON.parse(raw);
+                    if (!Array.isArray(requests)) return;
+                    const user = window.__currentUser || '游客';
+                    requests.forEach(req => {
+                        if (req.user === user && (req.status === 'approved' || req.status === 'rejected')) {
+                            const key = 'processed_' + req.id;
+                            if (localStorage.getItem(key)) return;
+                            localStorage.setItem(key, '1');
+                            if (req.status === 'approved') {
+                                showToast('管理员已同意回分申请', false);
+                            } else if (req.status === 'rejected') {
+                                balance += req.amount;
+                                updateBalance();
+                                saveBalanceToConfig();
+                                showToast('管理员已拒绝回分申请，积分已退回', false);
+                            }
+                        }
+                    });
+                } catch(e) {}
+            }
+
+            // =============== 刮奖 ===============
+            window.openScratch = function() {
+                $('scratchOverlay').classList.add('active');
+                initScratch();
+                if (scratchUpdateTimer) clearInterval(scratchUpdateTimer);
+                scratchUpdateTimer = setInterval(() => { if ($('scratchTimerDisplay')) $('scratchTimerDisplay').textContent = roundSeconds; }, 500);
+            };
+            window.closeScratch = function() {
+                $('scratchOverlay').classList.remove('active');
+                if (scratchUpdateTimer) { clearInterval(scratchUpdateTimer); scratchUpdateTimer = null; }
+            };
+            window.refreshScratch = function() { initScratch(); };
+            function initScratch() {
+                const r = lastDrawResult || { d1: 0, d2: 0, d3: 0, sum: 0, type: 'small-even' };
+                const { d1, d2, d3, sum, type } = r;
+                $('scratchResult').innerHTML = `
+                    <div style="display:flex;align-items:center;gap:6px;font-size:20px;font-weight:700;">
+                        <span>${d1}</span><span>+</span><span>${d2}</span><span>+</span><span>${d3}</span><span>=</span><span>${sum}</span>
+                        <span class="result-tag ${typeTag[type]||''}" style="font-size:13px;padding:3px 8px;">${typeLabel[type]}</span>
+                    </div>
+                `;
+                if ($('scratchTimerDisplay')) $('scratchTimerDisplay').textContent = roundSeconds;
+                const canvas = $('scratchCanvas');
+                const container = $('scratchContainer');
+                canvas.width = container.offsetWidth;
+                canvas.height = container.offsetHeight;
+                const ctx = canvas.getContext('2d');
+                ctx.fillStyle = '#b0b0b0';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                ctx.fillStyle = '#555';
+                ctx.font = 'bold 20px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('愿君好运', canvas.width/2, canvas.height/2 - 10);
+                ctx.font = '13px sans-serif';
+                ctx.fillText('刮开此处', canvas.width/2, canvas.height/2 + 16);
+                let drawing = false;
+                function pos(e) {
+                    const r = canvas.getBoundingClientRect();
+                    const cx = e.touches ? e.touches[0].clientX : e.clientX;
+                    const cy = e.touches ? e.touches[0].clientY : e.clientY;
+                    return { x: cx - r.left, y: cy - r.top };
+                }
+                function scratch(e) {
+                    if (!drawing) return;
+                    e.preventDefault();
+                    const p = pos(e);
+                    ctx.globalCompositeOperation = 'destination-out';
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, 20, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                canvas.onmousedown = e => { drawing = true; scratch(e); };
+                canvas.onmousemove = scratch;
+                canvas.onmouseup = () => drawing = false;
+                canvas.onmouseleave = () => drawing = false;
+                canvas.ontouchstart = e => { drawing = true; scratch(e); };
+                canvas.ontouchmove = scratch;
+                canvas.ontouchend = () => drawing = false;
+            }
+
+            // =============== 规则 ===============
+            window.openRule = function() {
+                buildRuleContent();
+                $('ruleOverlay').classList.add('active');
+            };
+            window.closeRule = function() { $('ruleOverlay').classList.remove('active'); };
+            function buildRuleContent() {
+                const rules = {
+                    classic: '组合类型和值13/14全输<br>基础类型正常结算',
+                    expert1: '组合类型：13/14全输，对子/豹子/顺子押对回本<br>基础类型：13/14或对子/豹子/顺子押对回本',
+                    expert2: '组合类型：13/14、含0或9全输<br>基础类型：触发算输',
+                    expert3: '组合类型：前两位和=9/10全输，或出现5或6全输，13/14全输<br>基础类型：同规则算输'
+                };
+                let html = '';
+                for (const mk in MODE_NAMES) {
+                    html += `<div class="rm">${MODE_NAMES[mk]}</div><div class="rd">${rules[mk]}</div><div class="odds-line">赔率：`;
+                    const o = modes[mk] || {};
+                    const parts = [];
+                    for (const tk in o) parts.push(`${typeLabel[tk]} ${o[tk]}`);
+                    html += parts.join(' | ') + '</div>';
+                }
+                $('ruleContent').innerHTML = html;
+            }
+
+            // =============== 核对记录 ===============
+            window.openCheck = function() {
+                renderCheckList();
+                $('checkOverlay').classList.add('active');
+            };
+            window.closeCheck = function() { $('checkOverlay').classList.remove('active'); };
+            function renderCheckList() {
+                const list = $('checkList');
+                if (!betHistory.length) {
+                    list.innerHTML = '<div style="text-align:center;color:var(--text-secondary);padding:20px;">暂无记录</div>';
+                    return;
+                }
+                const roundGroups = {};
+                betHistory.forEach(h => {
+                    const key = h.roundId || 'pending';
+                    if (!roundGroups[key]) roundGroups[key] = {};
+                    const modeKey = h.mode + (h.outcome !== null ? (h.outcome === 'invalid' ? '_invalid' : '_done') : '_pending');
+                    if (!roundGroups[key][modeKey]) {
+                        roundGroups[key][modeKey] = {
+                            mode: h.mode,
+                            bets: {},
+                            totalBet: 0,
+                            totalPayout: 0,
+                            outcome: h.outcome,
+                            drawResult: h.drawResult,
+                            time: h.time,
+                            isDone: h.outcome !== null && h.outcome !== 'invalid',
+                            isInvalid: h.outcome === 'invalid',
+                            roundId: h.roundId
+                        };
+                    }
+                    const group = roundGroups[key][modeKey];
+                    if (!group.bets[h.type]) group.bets[h.type] = 0;
+                    group.bets[h.type] += h.amount;
+                    group.totalBet += h.amount;
+                    group.totalPayout += (h.winAmount || 0);
+                    if (h.time > group.time) group.time = h.time;
+                    if (h.drawResult) group.drawResult = h.drawResult;
+                });
+                const merged = [];
+                for (const roundKey in roundGroups) {
+                    for (const modeKey in roundGroups[roundKey]) {
+                        merged.push(roundGroups[roundKey][modeKey]);
+                    }
+                }
+                merged.sort((a, b) => b.time.localeCompare(a.time));
+                list.innerHTML = merged.map(m => {
+                    const modeShort = MODE_SHORT[m.mode] || m.mode;
+                    const betText = Object.entries(m.bets).map(([type, amount]) => `${typeLabel[type]} ${amount}`).join(' ');
+                    let resultHtml = '';
+                    if (m.isInvalid) { resultHtml = '<span class="invalid">无效</span>'; }
+                    else if (m.isDone) {
+                        if (m.drawResult) {
+                            const dr = m.drawResult;
+                            resultHtml = `开奖 ${dr.d1}+${dr.d2}+${dr.d3}=${dr.sum} ${typeLabel[dr.type]}&nbsp;`;
+                        }
+                        const net = m.totalPayout - m.totalBet;
+                        if (net > 0) resultHtml += `<span class="win">+${net}</span>`;
+                        else if (net < 0) resultHtml += `<span class="lose">${net}</span>`;
+                        else resultHtml += `<span>0</span>`;
+                    } else {
+                        resultHtml = '<span class="pending">等待</span>';
+                    }
+                    const net = m.totalPayout - m.totalBet;
+                    const summaryText = m.isDone ? `总投注:${m.totalBet} 结算:${net>=0?'+':''}${net}` : `总投注:${m.totalBet}`;
+                    return `<div class="check-item"><div class="top-row"><div class="left"><div><span class="mode-badge">${modeShort}</span>${betText}</div><div style="font-size:10px;color:var(--text-secondary);">${m.time} 期#${m.roundId||''}</div></div><div class="right">${resultHtml}</div></div><div class="summary-row"><span>${summaryText}</span></div></div>`;
+                }).join('');
+            }
+
+            // =============== 走势 ===============
+            window.openTrend = function() {
+                renderTrend();
+                $('trendOverlay').classList.add('active');
+            };
+            window.closeTrend = function() { $('trendOverlay').classList.remove('active'); };
+            function renderTrend() {
+                const table = $('trendTable');
+                if (!recentDraws.length) {
+                    table.innerHTML = '<tr><td colspan="3" style="text-align:center;padding:20px;color:var(--text-secondary);">暂无数据</td></tr>';
+                    return;
+                }
+                const rows = [...recentDraws].reverse();
+                table.innerHTML = `<thead><tr><th>期数</th><th>开奖结果</th><th>类型</th></tr></thead><tbody>` +
+                    rows.map(r => `<tr><td>${r.roundId}期</td><td class="highlight-red">${r.sum}</td><td class="highlight-red">${typeLabel[r.type]}</td></tr>`).join('') + '</tbody>';
+            }
+
+            // =============== 启动 ===============
+            init();
+        })();
+    </script>
+</body>
+</html>
